@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { EarningsCard, Last30DaysCard, TotalSalesCard, ConversionRateCard } from "@/components/Analytics/AnalyticsStats";
+import { EarningsCard, Last30DaysCard, TotalSalesCard, ConversionRateCard } from "@/modules/analytics/AnalyticsStats";
 import PaymentsReceipt from "@/components/Payments/PaymentsReceipt";
 
 // Load modal bundles only when the user opens them

@@ -34,7 +34,7 @@ function slugify(input: string) {
 
 export async function POST(req: NextRequest) {
   // 1. Auth — never trust a seller id from the client
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
     error: authError,

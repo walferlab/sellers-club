@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Cancel01Icon, FloppyDiskIcon, Loading03Icon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, Loading03Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { createClient } from '@/utils/SupabaseClient'
 
@@ -10,25 +10,26 @@ type EditInfoProps = {
 }
 
 export default function EditInfo({ onClose }: EditInfoProps) {
-  const [name, setName] = useState('')
+  const [fullName, setFullName] = useState('')
   const [phoneNo, setPhoneNo] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
 
-  // Load current values
   useEffect(() => {
     const supabase = createClient()
     supabase.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return
+      
       const { data } = await supabase
         .from('sellers')
-        .select('name, phone_no')
+        .select('full_name, phone_no')
         .eq('id', user.id)
         .single()
+        
       if (data) {
-        setName(data.name ?? '')
+        setFullName(data.full_name ?? '')
         setPhoneNo(data.phone_no ?? '')
       }
       setLoading(false)
@@ -39,7 +40,7 @@ export default function EditInfo({ onClose }: EditInfoProps) {
     setError(null)
     setSuccess(false)
 
-    const trimmedName = name.trim()
+    const trimmedName = fullName.trim()
     if (!trimmedName || trimmedName.length < 2) {
       setError('Name must be at least 2 characters.')
       return
@@ -52,12 +53,12 @@ export default function EditInfo({ onClose }: EditInfoProps) {
 
     const { error: err } = await supabase
       .from('sellers')
-      .update({ name: trimmedName, phone_no: phoneNo.trim() })
+      .update({ full_name: trimmedName, phone_no: phoneNo.trim() })
       .eq('id', user.id)
 
     setSaving(false)
     if (err) {
-      setError('Failed to save.')
+      setError('Failed to save changes.')
     } else {
       setSuccess(true)
       setTimeout(onClose, 800)
@@ -65,61 +66,42 @@ export default function EditInfo({ onClose }: EditInfoProps) {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center font-general"
-      role="dialog"
-      aria-modal="true"
-    >
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
-        onClick={onClose}
-      />
+    <div className="fixed inset-0 z-50 flex items-center justify-center font-general p-4" role="dialog" aria-modal="true">
+      <div className="fixed inset-0 bg-black/20 backdrop-blur-sm transition-opacity animate-in fade-in duration-200" onClick={onClose} />
 
-      {/* Modal */}
-      <div className="relative z-50 w-full sm:max-w-lg overflow-y-auto scrollbar-none rounded-t-3xl sm:rounded-2xl bg-zinc-50 border-t sm:border border-zinc-200 shadow-2xl animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
-        {/* Mobile handle */}
-        <div className="mx-auto mt-3 mb-1 h-1.5 w-12 rounded-full bg-zinc-300 sm:hidden" />
-
-        {/* Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 px-4 sm:px-6 py-4 border-b-2 border-zinc-200 bg-zinc-50/95 backdrop-blur-sm">
-          <span className="text-lg font-semibold text-black/80">Edit Information</span>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 hover:bg-zinc-200 transition-colors cursor-pointer"
-            aria-label="Close"
-          >
-            <HugeiconsIcon icon={Cancel01Icon} size={20} strokeWidth={2} />
+      <div className="relative z-50 w-full max-w-sm bg-white border border-gray-200 shadow-xl rounded-2xl animate-in fade-in zoom-in-95 duration-200 overflow-hidden">
+        
+        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+          <span className="text-[15px] font-medium text-gray-900 tracking-tight">Edit Information</span>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-800 transition-colors" aria-label="Close">
+            <HugeiconsIcon icon={Cancel01Icon} size={18} strokeWidth={1.5} />
           </button>
         </div>
 
-        {/* Body */}
-        <div className="px-4 sm:px-6 py-5 space-y-5">
+        <div className="px-5 py-5 space-y-4">
           {loading ? (
-            <div className="flex justify-center py-8">
-              <HugeiconsIcon icon={Loading03Icon} size={24} className="text-violet-500 animate-spin" />
+            <div className="flex justify-center py-6">
+              <HugeiconsIcon icon={Loading03Icon} size={20} className="text-gray-400 animate-spin" />
             </div>
           ) : (
             <>
-              {/* Name */}
-              <div className="space-y-2">
-                <label htmlFor="edit-name" className="text-sm font-medium font-grotesk text-gray-600">
-                  Display Name
+              <div className="space-y-1.5">
+                <label htmlFor="edit-name" className="text-[13px] font-medium text-gray-600">
+                  Full Name
                 </label>
                 <input
                   id="edit-name"
                   type="text"
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  placeholder="Your display name"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm text-black font-general font-medium placeholder-gray-400 outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent transition"
+                  value={fullName}
+                  onChange={e => setFullName(e.target.value)}
+                  placeholder="Jane Doe"
+                  className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-[14px] text-gray-900 placeholder-gray-400 outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 transition-all"
                 />
               </div>
 
-              {/* Phone */}
-              <div className="space-y-2">
-                <label htmlFor="edit-phone" className="text-sm font-grotesk font-medium text-gray-600">
-                  Mobile No.
+              <div className="space-y-1.5">
+                <label htmlFor="edit-phone" className="text-[13px] font-medium text-gray-600">
+                  Mobile Number
                 </label>
                 <input
                   id="edit-phone"
@@ -127,35 +109,32 @@ export default function EditInfo({ onClose }: EditInfoProps) {
                   value={phoneNo}
                   onChange={e => setPhoneNo(e.target.value)}
                   placeholder="+91 98765 43210"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm text-black font-general font-medium placeholder-gray-400 outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent transition"
+                  className="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-[14px] text-gray-900 placeholder-gray-400 outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 transition-all"
                 />
               </div>
 
-              {/* Error / Success */}
-              {error && (
-                <p className="text-sm font-general text-red-500 font-medium">{error}</p>
-              )}
-              {success && (
-                <p className="text-sm font-general text-green-600 font-medium">Saved successfully!</p>
-              )}
+              {error && <p className="text-[13px] text-red-600">{error}</p>}
+              {success && <p className="text-[13px] text-green-600">Saved successfully.</p>}
             </>
           )}
         </div>
 
-        {/* Footer */}
         {!loading && (
-          <div className="px-4 sm:px-6 pb-6 pt-1">
+          <div className="px-5 pb-5 flex justify-end gap-2">
+            <button
+              onClick={onClose}
+              disabled={saving}
+              className="px-4 py-2 text-[13px] font-medium text-gray-600 hover:text-gray-900 transition-colors disabled:opacity-50"
+            >
+              Cancel
+            </button>
             <button
               onClick={handleSave}
               disabled={saving}
-              className="w-full flex items-center justify-center gap-2 bg-violet-600/80 text-white text-sm font-medium py-2.5 rounded-xl hover:bg-violet-600 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="flex items-center justify-center gap-2 bg-zinc-900 text-white text-[13px] font-medium px-4 py-2 rounded-lg hover:bg-zinc-800 disabled:opacity-60 transition-colors shadow-sm"
             >
-              {saving ? (
-                <HugeiconsIcon icon={Loading03Icon} size={16} className="animate-spin" />
-              ) : (
-                <HugeiconsIcon icon={FloppyDiskIcon} size={16} strokeWidth={2} />
-              )}
-              {saving ? 'Saving…' : 'Save Changes'}
+              {saving && <HugeiconsIcon icon={Loading03Icon} size={14} className="animate-spin" />}
+              {saving ? 'Saving…' : 'Save'}
             </button>
           </div>
         )}

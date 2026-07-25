@@ -23,7 +23,7 @@ function ChartSkeleton() {
 // ─── Lazy-load the heavy recharts bundle (client-only) ────────────────────────
 
 const SellerAnalyticsChart = dynamic(
-  () => import('@/components/Analytics/SellerAnalyticsChart'),
+  () => import('@/modules/analytics/SellerAnalyticsChart'),
   { ssr: false, loading: () => <ChartSkeleton /> }
 )
 

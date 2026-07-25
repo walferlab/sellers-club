@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Sellers Club",
+  title: "Sellers Club - metricmart",
   description: "The platform for top sellers to create, manage, and scale digital products.",
 };
 

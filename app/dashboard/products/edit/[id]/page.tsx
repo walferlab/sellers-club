@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
     error: authError,

@@ -27,7 +27,7 @@ const formatCurrency = (amount: number) => {
 }
 
 export default async function ProductsPage() {
-  const supabase = createClient()
+  const supabase = await createClient()
 
   // 1. Authenticate the user
   const { data: { user }, error: authError } = await supabase.auth.getUser()
@@ -78,7 +78,7 @@ export default async function ProductsPage() {
                 You haven&apos;t uploaded any digital assets yet.
               </p>
               <Link
-                href="https://blogs.pdflovers.app/learn-how-to-upload-product"
+                href="https://blogs.metricmart.in/guide/learn-how-to-upload-your-product"
                 className="font-medium text-sm text-blue-500/90 hover:underline"
               >
                 Learn how to upload product

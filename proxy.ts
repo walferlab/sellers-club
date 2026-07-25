@@ -28,50 +28,85 @@ export async function proxy(request: NextRequest) {
           )
         },
       },
+      // Force Supabase to bypass the Next.js cache so it always reads live data
+      global: {
+        fetch: (url, options) => {
+          return fetch(url, { ...options, cache: 'no-store' })
+        }
+      }
     }
   )
 
+  // Retrieve the securely logged-in user
   const { data: { user } } = await supabase.auth.getUser()
 
-  // Protect /dashboard routes
-  if (!user && request.nextUrl.pathname.startsWith('/dashboard')) {
+  const pathname = request.nextUrl.pathname
+
+  // 1. Protect /dashboard routes from unauthenticated users
+  if (!user && pathname.startsWith('/dashboard')) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
-    return NextResponse.redirect(url)
+    
+    // Preserve any refreshed auth cookies before redirecting
+    const redirectResponse = NextResponse.redirect(url)
+    response.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie.name, cookie.value)
+    })
+    return redirectResponse
   }
 
-  // Redirect logged-in users away from auth pages
-  if (user && (request.nextUrl.pathname === '/login' || request.nextUrl.pathname === '/signup')) {
+  // 2. Redirect logged-in users away from the login/signup pages
+  if (user && (pathname === '/login' || pathname === '/signup')) {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
-    return NextResponse.redirect(url)
+    
+    const redirectResponse = NextResponse.redirect(url)
+    response.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie.name, cookie.value)
+    })
+    return redirectResponse
   }
 
-  // Gate the rest of /dashboard behind onboarding completion. The
-  // handle_new_user() trigger creates a bare `sellers` row (name = null)
-  // on signup; onboarding fills in the name, so "name is null" means
-  // onboarding hasn't been completed yet.
-  if (user && request.nextUrl.pathname.startsWith('/dashboard')) {
-    const onOnboardingPage = request.nextUrl.pathname === '/dashboard/onboarding'
+  // 3. Gate the rest of /dashboard behind onboarding completion
+  if (user && pathname.startsWith('/dashboard')) {
+    const onOnboardingPage = pathname === '/dashboard/onboarding'
 
-    const { data: seller } = await supabase
+    // Fetch the live seller row without cache interference
+    const { data: seller, error } = await supabase
       .from('sellers')
-      .select('name')
+      .select('full_name, phone_no')
       .eq('id', user.id)
       .maybeSingle()
+      
+    if (error) {
+      console.error('Middleware DB Error:', error.message)
+    }
 
-    const needsOnboarding = !seller?.name
+    // The user needs onboarding if EITHER full_name OR phone_no is missing/null
+    const needsOnboarding = !seller?.full_name || !seller?.phone_no
 
+    // If they need onboarding and are trying to access the dashboard, force them to onboarding
     if (needsOnboarding && !onOnboardingPage) {
       const url = request.nextUrl.clone()
       url.pathname = '/dashboard/onboarding'
-      return NextResponse.redirect(url)
+      
+      const redirectResponse = NextResponse.redirect(url)
+      response.cookies.getAll().forEach((cookie) => {
+        redirectResponse.cookies.set(cookie.name, cookie.value)
+      })
+      return redirectResponse
     }
 
+    // If they have completed onboarding but try to visit the onboarding page, push them to dashboard
     if (!needsOnboarding && onOnboardingPage) {
       const url = request.nextUrl.clone()
       url.pathname = '/dashboard'
-      return NextResponse.redirect(url)
+      
+      const redirectResponse = NextResponse.redirect(url)
+      response.cookies.getAll().forEach((cookie) => {
+        redirectResponse.cookies.set(cookie.name, cookie.value)
+      })
+      return redirectResponse
     }
   }
 

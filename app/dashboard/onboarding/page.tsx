@@ -18,12 +18,14 @@ export default function OnboardingPage() {
     if (!canSubmit) return
     setLoading(true)
     setError(null)
+    
     try {
       await completeSellerOnboarding({ name, phone_no: phoneNo })
       router.refresh()
       router.push('/dashboard')
-    } catch (err) {
-      setError('Something went wrong. Please try again.')
+    } catch (err: any) {
+      // Fix: Properly extract the error message from the Server Action
+      setError(err.message || 'Something went wrong. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -34,9 +36,6 @@ export default function OnboardingPage() {
       <div className="w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-500">
         {/* Header */}
         <div className="mb-8">
-          <div className="font-cabinet text-2xl font-bold text-gray-900 mb-6">
-            Sellers Club
-          </div>
           <h1 className="font-cabinet font-bold text-3xl tracking-tight text-gray-900">
             Set up your seller profile
           </h1>
@@ -79,7 +78,7 @@ export default function OnboardingPage() {
               id="onboarding-phone"
               name="phone_no"
               type="tel"
-              required
+              // Fix: Removed 'required' because phone_no is optional in the database
               autoComplete="tel"
               inputMode="tel"
               placeholder="+91 98765 43210"

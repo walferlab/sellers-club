@@ -12,6 +12,8 @@ import {
     Logout01Icon,
 } from '@hugeicons/core-free-icons';
 import { usePathname } from "next/navigation";
+import Image from "next/image";
+import Logo_Main from "@/public/LOGO_MAIN.png";
 
 const NavLinksTop = [
     { label: "Dashboard",    path: "/dashboard",    navIcon: Home03Icon },
@@ -47,10 +49,9 @@ export default function Navbar() {
                 <div className="w-full flex flex-col">
                     
                     {/* Logo */}
-                    <div className="px-3 mb-8">
-                        <p className="text-2xl text-violet-800/80 font-cabinet font-black tracking-tight">
-                            Sellers Club
-                        </p>
+                    <div className="relative mb-4">
+                        <Image src={Logo_Main} alt="logo" className="w-48 h-auto" />
+                        <p className="absolute -bottom-2 right-10 text-sm font-cabinet font-medium text-violet-500">sellers</p>
                     </div>
 
                     {/* Navigation Links */}

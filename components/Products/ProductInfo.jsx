@@ -1,6 +1,6 @@
 'use client'
 
-import React, { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import Image from 'next/image'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/utils/SupabaseClient'
@@ -11,7 +11,6 @@ import {
   ViewIcon,
   PackageIcon,
   Calendar01Icon,
-  File02Icon,
   ImageNotFound01Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
@@ -36,9 +35,11 @@ const getFirstImageUrl = (imageUrls) => {
 // Helper to format currency
 const formatCurrency = (amount) => {
   const num = Number(amount) || 0
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(num)
 }
 
@@ -46,7 +47,7 @@ const formatCurrency = (amount) => {
 const formatDate = (dateString) => {
   if (!dateString) return ''
   try {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString('en-IN', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -61,12 +62,12 @@ const NON_EARNING_STATUSES = new Set(['failed', 'refunded', 'cancelled', 'cancel
 
 function StatRow({ icon, label, value }) {
   return (
-    <div className="flex items-center justify-between gap-6 py-2.5 px-3">
-      <div className="flex items-center gap-2 text-zinc-500">
-        <HugeiconsIcon icon={icon} size={15} />
-        <span className="text-sm font-medium tracking-wide">{label}</span>
+    <div className="flex items-center justify-between py-2.5 border-b border-gray-100 last:border-0 last:pb-0">
+      <div className="flex items-center gap-2 text-gray-500">
+        <HugeiconsIcon icon={icon} size={16} strokeWidth={1.5} />
+        <span className="text-[13px] font-medium">{label}</span>
       </div>
-      <span className="text-sm font-semibold text-blue-500/90 tabular-nums">{value}</span>
+      <span className="text-[14px] font-medium text-gray-900 tabular-nums">{value}</span>
     </div>
   )
 }
@@ -105,7 +106,7 @@ function ProductInfoModal({ productIdProp, onCloseProp }) {
         // 1. Fetch product details
         const { data: productData, error: productErr } = await supabase
           .from('products')
-          .select('id, title, price, is_live, views, image_urls, category, created_at, description, properties, file_type')
+          .select('id, title, price, discount, is_live, views, image_urls, category, created_at, description, properties')
           .eq('id', activeProductId)
           .single()
 
@@ -113,14 +114,13 @@ function ProductInfoModal({ productIdProp, onCloseProp }) {
           throw new Error(productErr?.message || 'Product not found')
         }
 
-        // 2. Fetch sales for this product
+        // 2. Fetch sales for this product (user_id removed to match schema)
         const { data: salesData, error: salesErr } = await supabase
           .from('sales')
-          .select('id, amount_paid, status, created_at, user_id')
+          .select('id, amount_paid, status, created_at')
           .eq('product_id', activeProductId)
 
         if (salesErr) {
-          // Don't block the whole modal if sales fail to load
           console.error('Failed to load sales:', salesErr.message)
         }
 
@@ -177,8 +177,15 @@ function ProductInfoModal({ productIdProp, onCloseProp }) {
     if (NON_EARNING_STATUSES.has(status)) return acc
     return acc + (Number(item.amount_paid) || 0)
   }, 0)
+  
   const firstImageUrl = product ? getFirstImageUrl(product.image_urls) : null
   const showImage = firstImageUrl && !imageFailed
+
+  // Pricing math based on the latest schema
+  const isDiscounted = product?.discount > 0
+  const finalPrice = isDiscounted 
+    ? product.price * (1 - product.discount / 100) 
+    : product?.price
 
   // Parse properties if any
   let parsedProperties = null
@@ -193,175 +200,158 @@ function ProductInfoModal({ productIdProp, onCloseProp }) {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center font-general"
-      role="dialog"
-      aria-modal="true"
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center font-general p-4" role="dialog" aria-modal="true">
       {/* Backdrop */}
       <div
         onClick={handleClose}
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-black/20 backdrop-blur-sm transition-opacity animate-in fade-in duration-200"
       />
 
       {/* Modal / Drawer Container */}
-      <div className="relative z-50 w-full sm:max-w-lg max-h-[92vh] sm:max-h-[85vh] overflow-y-auto scrollbar-none rounded-t-3xl sm:rounded-2xl bg-zinc-50 border-t sm:border border-zinc-200 shadow-2xl transition-all origin-bottom sm:origin-center animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200">
-        {/* Mobile handle indicator */}
-        <div className="mx-auto mt-3 mb-1 h-1.5 w-12 rounded-full bg-zinc-300 sm:hidden" />
-
+      <div className="relative z-50 w-full max-w-lg max-h-[90vh] overflow-y-auto scrollbar-none rounded-2xl bg-white border border-gray-200 shadow-xl transition-all animate-in zoom-in-95 duration-200">
+        
         {/* Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 px-4 sm:px-6 py-4 border-b border-zinc-200 bg-zinc-50/95 backdrop-blur-sm">
-          <div className="flex items-center gap-2">
-            <span className="text-lg font-semibold text-black/80">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 px-5 py-4 border-b border-gray-100 bg-white/95 backdrop-blur-sm">
+          <div className="flex items-center gap-3">
+            <span className="text-[15px] font-medium text-gray-900 tracking-tight">
               Product details
             </span>
             {product && (
-              <span
-                className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                  product.is_live
-                    ? 'bg-zinc-900 text-white border-zinc-900'
-                    : 'bg-white text-zinc-500 border-zinc-300'
-                }`}
-              >
-                {product.is_live ? 'Live' : 'Draft'}
-              </span>
+              product.is_live ? (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100/50 leading-none">
+                  <span className="w-1 h-1 rounded-full bg-emerald-500" />
+                  Live
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-gray-100 text-gray-600 border border-gray-200/50 leading-none">
+                  <span className="w-1 h-1 rounded-full bg-gray-400" />
+                  Draft
+                </span>
+              )
             )}
           </div>
           <button
             onClick={handleClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 hover:bg-zinc-200 transition-colors cursor-pointer"
+            className="text-gray-400 hover:text-gray-900 transition-colors cursor-pointer"
             aria-label="Close product details"
           >
-            <HugeiconsIcon icon={Cancel01Icon} size={20} strokeWidth={2} />
+            <HugeiconsIcon icon={Cancel01Icon} size={18} strokeWidth={1.5} />
           </button>
         </div>
 
-        <div className="px-4 sm:px-6 py-4 sm:py-5">
+        <div className="p-5">
           {loading ? (
             /* Loading State */
-            <div className="py-16 flex flex-col items-center justify-center gap-3 text-zinc-500">
-              <div className="w-6 h-6 border-2 border-zinc-300 border-t-zinc-900 rounded-full animate-spin" />
-              <p className="text-xs font-medium">Loading product information...</p>
+            <div className="py-16 flex justify-center">
+              <div className="w-5 h-5 border-2 border-gray-200 border-t-gray-500 rounded-full animate-spin" />
             </div>
           ) : error ? (
             /* Error State */
             <div className="py-12 text-center">
-              <p className="text-sm font-medium text-zinc-900 mb-2">{error}</p>
+              <p className="text-[14px] font-medium text-red-600 mb-3">{error}</p>
               <button
                 onClick={handleClose}
-                className="px-4 py-1.5 text-xs font-medium bg-zinc-900 hover:bg-zinc-800 rounded-lg text-white transition-colors cursor-pointer"
+                className="px-4 py-2 text-[13px] font-medium bg-white border border-gray-200 hover:bg-gray-50 rounded-lg text-gray-700 transition-colors shadow-sm"
               >
                 Close
               </button>
             </div>
           ) : product ? (
-            <div className="space-y-5">
-              {/* Top Row: Image aside stats — stays side-by-side even on mobile */}
-              <div className="grid grid-cols-2 w-full gap-3">
-                {/* Image thumbnail */}
-                <div className="rounded-xl overflow-hidden bg-zinc-200 border border-zinc-200 relative flex items-center justify-center h-44">
+            <div className="space-y-6">
+              
+              {/* Image & Stats Layout */}
+              <div className="flex flex-col sm:flex-row gap-5">
+                {/* Thumbnail */}
+                <div className="relative w-full sm:w-[200px] aspect-[4/3] rounded-xl bg-gray-50 border border-gray-100 flex-shrink-0 overflow-hidden">
                   {showImage ? (
-                    <div className="relative w-full h-full">
-                      <Image
-                        key={firstImageUrl}
-                        src={firstImageUrl}
-                        alt={product.title}
-                        fill
-                        sizes="(max-width: 640px) 50vw, 256px"
-                        className="object-cover"
-                        onError={() => setImageFailed(true)}
-                      />
-                    </div>
+                    <Image
+                      key={firstImageUrl}
+                      src={firstImageUrl}
+                      alt={product.title}
+                      fill
+                      sizes="(max-width: 640px) 100vw, 200px"
+                      className="object-cover"
+                      onError={() => setImageFailed(true)}
+                    />
                   ) : (
-                    <div className="flex flex-col items-center justify-center text-zinc-600 gap-1 p-2 text-center">
-                      <HugeiconsIcon
-                        icon={imageFailed ? ImageNotFound01Icon : PackageIcon}
-                        size={22}
-                      />
-                      <span className="text-xs font-medium">
-                        {imageFailed ? 'Failed to load' : 'No image'}
-                      </span>
+                    <div className="flex flex-col items-center justify-center text-gray-400 h-full w-full">
+                      <HugeiconsIcon icon={imageFailed ? ImageNotFound01Icon : PackageIcon} size={20} strokeWidth={1.5} />
                     </div>
                   )}
                 </div>
 
-                {/* Stats aside the image */}
-                <div className="flex flex-col justify-center gap-1.5">
-                  <StatRow icon={ViewIcon} label="Views" value={viewsCount.toLocaleString()} />
-                  <StatRow icon={ShoppingCart01Icon} label="Sales" value={salesCount.toLocaleString()} />
-                  <StatRow icon={Wallet01Icon} label="Earnings" value={formatCurrency(totalEarnings)} />
+                {/* Stats */}
+                <div className="flex-1 flex flex-col justify-center">
+                  <StatRow icon={ViewIcon} label="Total Views" value={viewsCount.toLocaleString()} />
+                  <StatRow icon={ShoppingCart01Icon} label="Total Sales" value={salesCount.toLocaleString()} />
+                  <StatRow icon={Wallet01Icon} label="Net Earnings" value={formatCurrency(totalEarnings)} />
                 </div>
               </div>
 
-              <hr className="border-zinc-200" />
-
-              {/* Product Information */}
-              <div className="space-y-4">
-                <div>
-                  <h3 className="text-md font-bold text-zinc-900 leading-snug break-words">
-                    {product.title}
-                  </h3>
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-2 text-xs text-zinc-600">
-                    <span className="font-semibold text-emerald-600 text-sm">
-                      {formatCurrency(product.price)}
+              {/* Basic Info */}
+              <div>
+                <h3 className="text-[16px] font-medium text-gray-900 leading-snug">
+                  {product.title}
+                </h3>
+                
+                <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[14px] font-medium text-gray-900">
+                      {formatCurrency(finalPrice)}
                     </span>
-                    <span className="text-zinc-300">·</span>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-200 font-medium text-zinc-700">
-                      <HugeiconsIcon icon={File02Icon} size={13} />
-                      {product.file_type || 'PDF'}
-                    </span>
-                    {product.category && (
-                      <>
-                        <span className="text-zinc-300">·</span>
-                        <span className="font-medium text-blue-500/80">
-                          {product.category}
-                        </span>
-                      </>
-                    )}
-                    {product.created_at && (
-                      <>
-                        <span className="text-zinc-300">·</span>
-                        <span className="inline-flex items-center gap-1 text-zinc-500 font-medium">
-                          <HugeiconsIcon icon={Calendar01Icon} size={13} />
-                          {formatDate(product.created_at)}
-                        </span>
-                      </>
+                    {isDiscounted && (
+                      <span className="text-[12px] font-medium text-gray-400 line-through mt-0.5">
+                        {formatCurrency(product.price)}
+                      </span>
                     )}
                   </div>
-                </div>
+                  
+                  <span className="text-gray-300">·</span>
+                  
+                  <span className="text-[13px] font-medium text-gray-500">
+                    {product.category}
+                  </span>
 
-                {/* Description */}
-                <div>
-                  <p className="text-[11px] font-semibold text-zinc-500 mb-1.5">
-                    Description
-                  </p>
-                  <div className="rounded-xl border border-zinc-200 p-2 text-xs text-zinc-700 leading-relaxed whitespace-pre-wrap max-h-20 overflow-y-auto scrollbar-none font-general font-medium bg-zinc-200">
-                    {product.description || 'No description provided.'}
-                  </div>
+                  {product.created_at && (
+                    <>
+                      <span className="text-gray-300">·</span>
+                      <span className="inline-flex items-center gap-1 text-[13px] text-gray-500 font-medium">
+                        <HugeiconsIcon icon={Calendar01Icon} size={14} />
+                        {formatDate(product.created_at)}
+                      </span>
+                    </>
+                  )}
                 </div>
-
-                {/* Properties if present */}
-                {parsedProperties && Object.keys(parsedProperties).length > 0 && (
-                  <div>
-                    <p className="text-[11px] font-semibold text-zinc-500 mb-1.5">
-                      Properties
-                    </p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {Object.entries(parsedProperties).map(([key, value]) => (
-                        <div
-                          key={key}
-                          className="rounded-lg bg-zinc-100 border border-zinc-200 px-3 py-2 text-xs"
-                        >
-                          <p className="text-blue-500 font-medium truncate">{key}</p>
-                          <p className="text-zinc-900 font-semibold truncate mt-0.5">
-                            {String(value)}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
+
+              {/* Description */}
+              <div>
+                <p className="text-[13px] font-medium text-gray-500 mb-1.5">Description</p>
+                <div className="text-[14px] text-gray-800 leading-relaxed whitespace-pre-wrap font-medium">
+                  {product.description || 'No description provided.'}
+                </div>
+              </div>
+
+              {/* Properties Matrix */}
+              {parsedProperties && Object.keys(parsedProperties).length > 0 && (
+                <div>
+                  <p className="text-[13px] font-medium text-gray-500 mb-2">Properties</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {Object.entries(parsedProperties).map(([key, value]) => (
+                      <div
+                        key={key}
+                        className="rounded-lg bg-gray-50 border border-gray-100 px-3 py-2 flex flex-col justify-center"
+                      >
+                        <p className="text-[11px] text-gray-500 font-medium truncate uppercase tracking-wider">{key}</p>
+                        <p className="text-[13px] text-gray-900 font-medium truncate mt-0.5">
+                          {String(value)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
             </div>
           ) : null}
         </div>

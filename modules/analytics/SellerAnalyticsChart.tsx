@@ -17,12 +17,9 @@ import {
 } from "recharts";
 import { createClient } from "@/utils/SupabaseClient"; 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ChartLineData02Icon } from "@hugeicons/core-free-icons";
-import { ChartBarLineIcon } from "@hugeicons/core-free-icons";
-import { ChartHistogramIcon } from "@hugeicons/core-free-icons";
+import { ChartLineData02Icon, ChartBarLineIcon, ChartHistogramIcon } from "@hugeicons/core-free-icons";
 
 // ---------- Types ----------
-
 type TrendPoint = {
   day: string;
   earnings: number;
@@ -34,7 +31,6 @@ type Metric = "earnings" | "sales_count";
 type RangeDays = 7 | 30 | 90;
 
 // ---------- Data hook ----------
-
 function useSellerTrend(sellerId: string, days: RangeDays) {
   const [data, setData] = useState<TrendPoint[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,7 +39,7 @@ function useSellerTrend(sellerId: string, days: RangeDays) {
   useEffect(() => {
     if (!sellerId) return;
     const supabase = createClient();
-    let cancelled = false;
+    const abortController = new AbortController(); // Prevents race conditions
 
     async function fetchTrend() {
       setLoading(true);
@@ -52,7 +48,8 @@ function useSellerTrend(sellerId: string, days: RangeDays) {
         p_days: days,
       });
 
-      if (cancelled) return;
+      if (abortController.signal.aborted) return;
+      
       if (error) {
         setError(error.message);
         setData([]);
@@ -64,29 +61,27 @@ function useSellerTrend(sellerId: string, days: RangeDays) {
     }
 
     fetchTrend();
-    return () => {
-      cancelled = true;
-    };
+    return () => abortController.abort();
   }, [sellerId, days]);
 
   return { data, loading, error };
 }
 
 // ---------- Formatting ----------
-
 const formatDay = (iso: string) =>
   new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
 const formatMetricValue = (metric: Metric, value: number) =>
-  metric === "earnings" ? `₹${value.toLocaleString("en-IN")}` : value.toString();
+  metric === "earnings" 
+    ? `₹${Number(value).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}` 
+    : value.toString();
 
 const METRIC_LABEL: Record<Metric, string> = {
   earnings: "Earnings",
   sales_count: "Sales",
 };
 
-// ---------- Custom tooltip, monochrome + violet ----------
-
+// ---------- Custom tooltip ----------
 function ChartTooltip({ active, payload, label, metric }: TooltipContentProps<number, string> & { metric: Metric }) {
   if (!active || !payload?.length) return null;
   return (
@@ -100,16 +95,7 @@ function ChartTooltip({ active, payload, label, metric }: TooltipContentProps<nu
 }
 
 // ---------- Controls ----------
-
-function SegmentButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
+function SegmentButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode; }) {
   return (
     <button
       onClick={onClick}
@@ -122,33 +108,15 @@ function SegmentButton({
   );
 }
 
-
-function ChartInner({
-  data,
-  chartType,
-  metric,
-}: {
-  data: TrendPoint[];
-  chartType: ChartType;
-  metric: Metric;
-}) {
+function ChartInner({ data, chartType, metric }: { data: TrendPoint[]; chartType: ChartType; metric: Metric; }) {
   const tooltipRenderer = (props: TooltipContentProps<number, string>) => (
     <ChartTooltip {...props} metric={metric} />
   );
 
   const xAxis = (
-    <XAxis
-      dataKey="day"
-      tickFormatter={formatDay}
-      tick={{ fontSize: 11, fill: "#6b7280" }}
-      axisLine={false}
-      tickLine={false}
-      interval="preserveStartEnd"
-    />
+    <XAxis dataKey="day" tickFormatter={formatDay} tick={{ fontSize: 11, fill: "#6b7280" }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
   );
-  const yAxis = (
-    <YAxis tick={{ fontSize: 11, fill: "#6b7280" }} axisLine={false} tickLine={false} width={40} />
-  );
+  const yAxis = <YAxis tick={{ fontSize: 11, fill: "#6b7280" }} axisLine={false} tickLine={false} width={45} />;
   const grid = <CartesianGrid stroke="#e5e7eb" vertical={false} />;
   const margin = { top: 8, right: 8, left: -16, bottom: 0 };
 
@@ -159,14 +127,7 @@ function ChartInner({
         {xAxis}
         {yAxis}
         <Tooltip content={tooltipRenderer as any} />
-        <Line
-          type="monotone"
-          dataKey={metric}
-          stroke="#8b5cf6"
-          strokeWidth={2.5}
-          dot={false}
-          activeDot={{ r: 5, fill: "#8b5cf6" }}
-        />
+        <Line type="monotone" dataKey={metric} stroke="#8b5cf6" strokeWidth={2.5} dot={false} activeDot={{ r: 5, fill: "#8b5cf6" }} />
       </LineChart>
     );
   }
@@ -195,22 +156,16 @@ function ChartInner({
       {xAxis}
       {yAxis}
       <Tooltip content={tooltipRenderer as any} />
-      <Area
-        type="monotone"
-        dataKey={metric}
-        stroke="#8b5cf6"
-        strokeWidth={2.5}
-        fill="url(#violetFade)"
-      />
+      <Area type="monotone" dataKey={metric} stroke="#8b5cf6" strokeWidth={2.5} fill="url(#violetFade)" />
     </AreaChart>
   );
 }
 
 // ---------- Main component ----------
-
 export default function SellerAnalyticsChart({ sellerId: sellerIdProp = "" }: { sellerId?: string }) {
   const [resolvedSellerId, setResolvedSellerId] = useState(sellerIdProp);
 
+  // Fetch auth user if sellerId wasn't passed as a prop
   useEffect(() => {
     if (sellerIdProp) {
       setResolvedSellerId(sellerIdProp);
@@ -229,10 +184,9 @@ export default function SellerAnalyticsChart({ sellerId: sellerIdProp = "" }: { 
   const { data, loading, error } = useSellerTrend(resolvedSellerId, range);
 
   const total = useMemo(
-    () => data.reduce((sum, point) => sum + point[metric], 0),
+    () => data.reduce((sum, point) => sum + Number(point[metric] || 0), 0),
     [data, metric]
   );
-  
 
   return (
     <div className="flex flex-col bg-gray-100 rounded-2xl p-4 sm:p-6 gap-4 w-full">

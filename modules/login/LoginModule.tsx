@@ -34,8 +34,6 @@ function mapVerifyError(error: { status?: number; message?: string }): string {
 export type OtpFlowProps = {
   /** Supabase OTP type used when sending — 'email' for signInWithOtp */
   otpType?: 'email' | 'reauthentication'
-  /** user_metadata.account_type to set on signInWithOtp */
-  accountType?: 'seller' | 'buyer'
   /** Called after successful OTP verification. Receives the Supabase session user. */
   onSuccess: () => void
   /** Optional: pre-fill the email field (e.g. for step-up re-auth) */
@@ -54,9 +52,8 @@ export type OtpFlowProps = {
 // ============================================================
 // Component
 // ============================================================
-export default function OtpFlow({
+export default function LoginModule({
   otpType = 'email',
-  accountType = 'seller',
   onSuccess,
   prefillEmail = '',
   emailLocked = false,
@@ -113,7 +110,7 @@ export default function OtpFlow({
         email: addr,
         options: {
           shouldCreateUser: true,
-          data: { account_type: accountType },
+          // Removed the account_type injection here to support standard direct login
         },
       })
       if (error) {
@@ -130,7 +127,7 @@ export default function OtpFlow({
     } finally {
       setLoading(false)
     }
-  }, [email, cooldown, loading, supabase, accountType])
+  }, [email, cooldown, loading, supabase])
 
   const handleVerifyOtp = useCallback(async () => {
     const code = otp.join('')

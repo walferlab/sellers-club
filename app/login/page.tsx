@@ -1,11 +1,9 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
-import { createClient } from '@/utils/SupabaseClient'
 import { useRouter } from 'next/navigation'
-import OtpFlow from '@/components/CommonUI/OtpFlow'
+import LoginModule from '@/modules/login/LoginModule'
 
-export default function LoginPage() {
+export default function Page() {
   const router = useRouter()
 
   function handleSuccess() {
@@ -18,7 +16,7 @@ export default function LoginPage() {
       {/* Left Panel — Branding (desktop only) */}
       <div className="hidden lg:flex lg:w-1/2 flex-col justify-between bg-zinc-950 p-12 text-white">
         <div className="font-cabinet text-4xl font-bold tracking-tight">
-          Sellers Club
+          metricmart
         </div>
 
         <div className="max-w-md">
@@ -26,26 +24,26 @@ export default function LoginPage() {
             Manage your storefront, track analytics, and grow your business.
           </h2>
           <p className="mt-4 font-general text-zinc-400">
-            Join thousands of sellers who trust Sellers Club to power their daily operations and
+            Join thousands of sellers who trust metricmart to power their daily operations and
             scale their sales channels.
           </p>
         </div>
 
         <div className="font-general text-sm text-zinc-500">
-          © {new Date().getFullYear()} Sellers Club Inc. All rights reserved.
+          © {new Date().getFullYear()} metricmart Inc. All rights reserved.
         </div>
       </div>
 
       {/* Right Panel — OTP form */}
       <div className="flex w-full lg:w-1/2 flex-col justify-center items-center p-8 sm:p-12 lg:p-16">
         {/* Mobile header */}
-        <div className="lg:hidden font-cabinet text-2xl font-bold text-gray-900 mb-12 self-start">
-          Sellers Club
+        <div className="lg:hidden font-cabinet text-4xl font-bold text-gray-900 mb-12">
+          metricmart 
         </div>
 
         <div className="w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <OtpFlow
-            accountType="seller"
+          <LoginModule
+            // accountType prop removed to match the updated OtpFlow component
             onSuccess={handleSuccess}
             labels={{
               emailStep: 'Welcome back',

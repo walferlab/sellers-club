@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
-import { Last30DaysCard, TotalViewsCard, TotalProductsCard, TotalSalesCard } from '@/components/Analytics/AnalyticsStats'
+import { Last30DaysCard, TotalViewsCard, TotalProductsCard, TotalSalesCard } from '@/modules/analytics/AnalyticsStats'
 import AnalyticsChartWrapper from '@/components/Analytics/AnalyticsChartWrapper'
 import { createClient } from '@/utils/SupabaseServer'
 
@@ -33,16 +33,16 @@ function ChartSkeleton() {
 // ─── Page (Server Component) ──────────────────────────────────────────────────
 
 export default async function AnalyticsPage() {
-  const supabase = createClient()
+  const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
 
   const { data: metrics, error: metricsError } = user
     ? await supabase
-        .from('seller_metrics')
-        .select('total_views, total_products, total_sales_count')
-        .eq('seller_id', user.id)
-        .maybeSingle()
+      .from('seller_metrics')
+      .select('total_views, total_products, total_sales_count, earnings_last_30_days')
+      .eq('seller_id', user.id)
+      .maybeSingle()
     : { data: null, error: null }
 
   if (metricsError) {
@@ -55,7 +55,7 @@ export default async function AnalyticsPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Last30DaysCard sellerId={user?.id ?? ''} />
+        <Last30DaysCard value={metrics?.earnings_last_30_days ?? 0} />
         <TotalViewsCard value={metrics?.total_views ?? 0} />
         <TotalProductsCard value={metrics?.total_products ?? 0} />
         <TotalSalesCard value={metrics?.total_sales_count ?? 0} />

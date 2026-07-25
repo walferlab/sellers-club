@@ -1,138 +1,221 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Last30DaysCard, TotalSalesCard, TotalViewsCard, TotalProductsCard } from "@/components/Analytics/AnalyticsStats";
-import ProductCard from "@/components/Products/ProductCard";
-import { createClient } from "@/utils/SupabaseClient";
 import Link from "next/link";
+import { createClient } from "@/utils/SupabaseClient";
+import { 
+  Last30DaysCard, 
+  TotalSalesCard, 
+  TotalViewsCard, 
+  TotalProductsCard 
+} from "@/modules/analytics/AnalyticsStats";
+import ProductCard from "@/components/Products/ProductCard";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { 
+  PlusSignIcon, 
+  Wallet02Icon, 
+  ChartLineData02Icon, 
+  Settings01Icon,
+  ArrowRight01Icon
+} from "@hugeicons/core-free-icons";
 
 // ─── Recent Products Section ──────────────────────────────────────────────────
 
 function RecentProducts() {
-    const [productIds, setProductIds] = useState<string[]>([]);
-    const [loading, setLoading] = useState(true);
+  const [productIds, setProductIds] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        async function fetchRecentProducts() {
-            const supabase = createClient();
+  useEffect(() => {
+    async function fetchRecentProducts() {
+      const supabase = createClient();
+      const { data: userData } = await supabase.auth.getUser();
+      
+      if (!userData.user) { 
+        setLoading(false); 
+        return; 
+      }
 
-            const { data: userData } = await supabase.auth.getUser();
-            if (!userData.user) { setLoading(false); return; }
+      const { data: products } = await supabase
+        .from("products")
+        .select("id")
+        .eq("seller_id", userData.user.id)
+        .order("created_at", { ascending: false })
+        .limit(5);
 
-            // sellers.id IS the auth user id — no separate lookup needed
-            const { data: products } = await supabase
-                .from("products")
-                .select("id")
-                .eq("seller_id", userData.user.id)
-                .order("created_at", { ascending: false })
-                .limit(5);
-
-            setProductIds((products ?? []).map((p) => p.id));
-            setLoading(false);
-        }
-
-        fetchRecentProducts();
-    }, []);
-
-    if (loading) {
-        return (
-            <div className="space-y-3">
-                {[...Array(3)].map((_, i) => (
-                    <div key={i} className="flex items-center gap-4 p-3 rounded-2xl border border-gray-100 bg-white animate-pulse">
-                        <div className="w-16 h-16 rounded-xl bg-gray-100 flex-shrink-0" />
-                        <div className="flex flex-row space-y-2">
-                            <div className="h-4 bg-gray-100 rounded-lg w-3/5" />
-                            <div className="h-3 bg-gray-100 rounded-lg w-2/5" />
-                        </div>
-                        <div className="w-8 h-8 rounded-xl bg-gray-100 flex-shrink-0" />
-                    </div>
-                ))}
-            </div>
-        );
+      setProductIds((products ?? []).map((p) => p.id));
+      setLoading(false);
     }
 
-    if (productIds.length === 0) {
-        return (
-            <div className="bg-gray-100 rounded-2xl p-6 flex flex-col items-center gap-3">
-                <p className="text-sm text-gray-500 font-general font-medium text-center">No products yet.</p>
-                <Link href="/dashboard/products/new" className="px-3 py-1.5 bg-violet-700/80 text-sm text-white font-general font-medium cursor-pointer hover:bg-violet-700 rounded-lg transition-colors">
-                    Add First Product
-                </Link>
-            </div>
-        );
-    }
+    fetchRecentProducts();
+  }, []);
 
+  if (loading) {
     return (
-        <div className="flex flex-row overflow-x-scroll scrollbar-none gap-4">
-            {productIds.map((id) => (
-                <ProductCard key={id} productId={id} />
-            ))}
-        </div>
+      <div className="flex flex-row overflow-x-hidden gap-4">
+        {[...Array(3)].map((_, i) => (
+          <div 
+            key={i} 
+            className="min-w-60 h-70 rounded-2xl bg-gray-100 animate-pulse border border-gray-200" 
+          />
+        ))}
+      </div>
     );
+  }
+
+  if (productIds.length === 0) {
+    return (
+      <div className="bg-gray-100 rounded-2xl p-8 flex flex-col items-center justify-center gap-3 border border-gray-200 border-dashed">
+        <p className="text-sm text-gray-500 font-general font-medium text-center">
+          You haven't added any products yet.
+        </p>
+        <Link 
+          href="/dashboard/products/new" 
+          className="px-4 py-2 bg-violet-700/90 text-sm text-white font-general font-medium cursor-pointer hover:bg-violet-700 rounded-lg transition-colors flex items-center gap-2"
+        >
+          <HugeiconsIcon icon={PlusSignIcon} size={16} />
+          Add Your First Product
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-row overflow-x-auto scrollbar-none gap-4 pb-4">
+      {productIds.map((id) => (
+        <div key={id} className="min-w-60">
+          <ProductCard productId={id} />
+        </div>
+      ))}
+    </div>
+  );
 }
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
+// ─── Main Page Component ──────────────────────────────────────────────────────
 
 const Page = () => {
-    const [sellerId, setSellerId] = useState("");
-    const [metrics, setMetrics] = useState({ total_products: 0, total_sales_count: 0, total_views: 0 });
+  const [loading, setLoading] = useState(true);
+  const [metrics, setMetrics] = useState({ 
+    total_products: 0, 
+    total_sales_count: 0, 
+    total_views: 0,
+    earnings_last_30_days: 0
+  });
 
-    useEffect(() => {
-        async function fetchMetrics() {
-            const supabase = createClient();
-            const { data: userData } = await supabase.auth.getUser();
-            if (!userData.user) return;
-            setSellerId(userData.user.id);
+  useEffect(() => {
+    async function fetchMetrics() {
+      const supabase = createClient();
+      const { data: userData } = await supabase.auth.getUser();
+      
+      if (!userData.user) return;
 
-            const { data } = await supabase
-                .from("seller_metrics")
-                .select("total_products, total_sales_count, total_views")
-                .eq("seller_id", userData.user.id)
-                .single();
+      // Fetch the full row from our real-time metrics view
+      const { data } = await supabase
+        .from("seller_metrics")
+        .select("*")
+        .eq("seller_id", userData.user.id)
+        .maybeSingle();
 
-            if (data) setMetrics(data);
-        }
-        fetchMetrics();
-    }, []);
+      if (data) {
+        setMetrics(data);
+      }
+      setLoading(false);
+    }
+    
+    fetchMetrics();
+  }, []);
 
-    return (
-        <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-5">
-            <p className="text-2xl text-black/80 font-general font-semibold">Dashboard</p>
+  return (
+    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+      
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl text-gray-900 font-general font-bold tracking-tight">Overview</h1>
+          <p className="text-sm text-gray-500 font-general font-medium mt-1">Here is what's happening with your store today.</p>
+        </div>
+      </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <Last30DaysCard sellerId={sellerId} />
-                <TotalProductsCard value={metrics.total_products} />
-                <TotalSalesCard value={metrics.total_sales_count} />
-                <TotalViewsCard value={metrics.total_views} />
+      {/* Stats Grid */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {/* Pass the explicitly fetched values into the dumb components */}
+        <Last30DaysCard value={metrics.earnings_last_30_days} />
+        <TotalProductsCard value={metrics.total_products} />
+        <TotalSalesCard value={metrics.total_sales_count} />
+        <TotalViewsCard value={metrics.total_views} />
+      </div>
+
+      {/* Quick Actions */}
+      <div className="space-y-4">
+        <h2 className="text-lg text-gray-900 font-general font-bold tracking-tight">Quick Actions</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+          
+          <Link href="/dashboard/products/new" className="flex items-center gap-3 p-4 bg-gray-50 rounded-2xl border border-gray-200 hover:bg-gray-100 transition-colors group">
+            <div className="p-2 bg-white rounded-lg shadow-sm group-hover:scale-105 transition-transform">
+              <HugeiconsIcon icon={PlusSignIcon} size={20} className="text-violet-700" />
             </div>
-
-            <p className="text-lg text-black/80 font-general font-semibold">Recent Products</p>
-            <RecentProducts />
-
-            <p className="text-lg text-black/80 font-general font-semibold">Guide</p>
-            <div className="bg-violet-400/70 rounded-2xl p-4">
-                <p className="text-md text-black/90 font-general font-medium">Learn how top sellers on our platform make more sells</p>
-                <p className="text-sm text-black/80 font-general font-medium mb-4">We have collected best practices from top sellers</p>
-                <Link href="https:blogs.pdflovers.app/" className="px-3 py-2 bg-black/80 text-sm text-white font-general font-medium cursor-pointer hover:bg-black rounded-lg transition-colors">Read Guide</Link>
+            <p className="text-sm text-gray-800 font-general font-medium">Add Product</p>
+          </Link>
+          
+          <Link href="/dashboard/payments" className="flex items-center gap-3 p-4 bg-gray-50 rounded-2xl border border-gray-200 hover:bg-gray-100 transition-colors group">
+            <div className="p-2 bg-white rounded-lg shadow-sm group-hover:scale-105 transition-transform">
+              <HugeiconsIcon icon={Wallet02Icon} size={20} className="text-violet-700" />
             </div>
-
-            <p className="text-lg text-black/80 font-general font-semibold">Quick Actions</p>
-            <div className="flex flex-col gap-4">
-                <Link href="/dashboard/products/new" className="text-sm text-violet-800/80 font-general font-medium cursor-pointer">
-                    Add new product
-                </Link>
-                <Link href="/dashboard/payments" className="text-sm text-violet-800/80 font-general font-medium cursor-pointer">
-                    Add payment method
-                </Link>
-                <Link href="/dashboard/analytics" className="text-sm text-violet-800/80 font-general font-medium cursor-pointer">
-                    View analytics
-                </Link>
-                <Link href="/dashboard/settings" className="text-sm text-violet-800/80 font-general font-medium cursor-pointer">
-                    Manage your account
-                </Link>
+            <p className="text-sm text-gray-800 font-general font-medium">Payout Methods</p>
+          </Link>
+          
+          <Link href="/dashboard/analytics" className="flex items-center gap-3 p-4 bg-gray-50 rounded-2xl border border-gray-200 hover:bg-gray-100 transition-colors group">
+            <div className="p-2 bg-white rounded-lg shadow-sm group-hover:scale-105 transition-transform">
+              <HugeiconsIcon icon={ChartLineData02Icon} size={20} className="text-violet-700" />
             </div>
-        </main>
-    );
+            <p className="text-sm text-gray-800 font-general font-medium">View Analytics</p>
+          </Link>
+          
+          <Link href="/dashboard/settings" className="flex items-center gap-3 p-4 bg-gray-50 rounded-2xl border border-gray-200 hover:bg-gray-100 transition-colors group">
+            <div className="p-2 bg-white rounded-lg shadow-sm group-hover:scale-105 transition-transform">
+              <HugeiconsIcon icon={Settings01Icon} size={20} className="text-violet-700" />
+            </div>
+            <p className="text-sm text-gray-800 font-general font-medium">Store Settings</p>
+          </Link>
+          
+        </div>
+      </div>
+
+      {/* Recent Products */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg text-gray-900 font-general font-bold tracking-tight">Recent Products</h2>
+          <Link href="/dashboard/products" className="text-sm text-violet-700 font-general font-medium hover:underline flex items-center gap-1">
+            View all <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
+          </Link>
+        </div>
+        <RecentProducts />
+      </div>
+
+      {/* Guide / Resources */}
+      <div className="space-y-4 pb-8">
+        <h2 className="text-lg text-gray-900 font-general font-bold tracking-tight">Resources</h2>
+        <div className="bg-linear-to-r from-violet-600 to-indigo-600 rounded-2xl p-6 shadow-sm relative overflow-hidden">
+          {/* Decorative background element */}
+          <div className="absolute -top-12 -right-12 w-48 h-48 bg-white opacity-10 rounded-full blur-2xl pointer-events-none" />
+          
+          <div className="relative z-10 max-w-lg">
+            <h3 className="text-xl text-white font-general font-bold mb-2">Learn how top sellers scale their income</h3>
+            <p className="text-sm text-white/80 font-general font-medium mb-5">
+              We have compiled the absolute best practices from our top-performing stores to help you optimize your listings and make more sales.
+            </p>
+            <Link 
+              href="https://blogs.metricmart.in/guide/" 
+              target="_blank"
+              className="inline-flex px-4 py-2.5 bg-white text-sm text-violet-900 font-general font-bold rounded-xl transition-transform hover:scale-105 shadow-sm"
+            >
+              Read the Guide
+            </Link>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  );
 };
 
 export default Page;
