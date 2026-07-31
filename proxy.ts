@@ -1,4 +1,4 @@
-import { createServerClient } from '@supabase/ssr'
+import { createClient } from '@/utils/SupabaseServer';
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function proxy(request: NextRequest) {
@@ -8,34 +8,7 @@ export async function proxy(request: NextRequest) {
     },
   })
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll()
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
-          response = NextResponse.next({
-            request: {
-              headers: request.headers,
-            },
-          })
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
-          )
-        },
-      },
-      // Force Supabase to bypass the Next.js cache so it always reads live data
-      global: {
-        fetch: (url, options) => {
-          return fetch(url, { ...options, cache: 'no-store' })
-        }
-      }
-    }
-  )
+  const supabase = await createClient();
 
   // Retrieve the securely logged-in user
   const { data: { user } } = await supabase.auth.getUser()
@@ -56,7 +29,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // 2. Redirect logged-in users away from the login/signup pages
-  if (user && (pathname === '/login' || pathname === '/signup')) {
+  if (user && (pathname === '/login')) {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
     
@@ -65,49 +38,6 @@ export async function proxy(request: NextRequest) {
       redirectResponse.cookies.set(cookie.name, cookie.value)
     })
     return redirectResponse
-  }
-
-  // 3. Gate the rest of /dashboard behind onboarding completion
-  if (user && pathname.startsWith('/dashboard')) {
-    const onOnboardingPage = pathname === '/dashboard/onboarding'
-
-    // Fetch the live seller row without cache interference
-    const { data: seller, error } = await supabase
-      .from('sellers')
-      .select('full_name, phone_no')
-      .eq('id', user.id)
-      .maybeSingle()
-      
-    if (error) {
-      console.error('Middleware DB Error:', error.message)
-    }
-
-    // The user needs onboarding if EITHER full_name OR phone_no is missing/null
-    const needsOnboarding = !seller?.full_name || !seller?.phone_no
-
-    // If they need onboarding and are trying to access the dashboard, force them to onboarding
-    if (needsOnboarding && !onOnboardingPage) {
-      const url = request.nextUrl.clone()
-      url.pathname = '/dashboard/onboarding'
-      
-      const redirectResponse = NextResponse.redirect(url)
-      response.cookies.getAll().forEach((cookie) => {
-        redirectResponse.cookies.set(cookie.name, cookie.value)
-      })
-      return redirectResponse
-    }
-
-    // If they have completed onboarding but try to visit the onboarding page, push them to dashboard
-    if (!needsOnboarding && onOnboardingPage) {
-      const url = request.nextUrl.clone()
-      url.pathname = '/dashboard'
-      
-      const redirectResponse = NextResponse.redirect(url)
-      response.cookies.getAll().forEach((cookie) => {
-        redirectResponse.cookies.set(cookie.name, cookie.value)
-      })
-      return redirectResponse
-    }
   }
 
   return response

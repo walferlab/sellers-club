@@ -51,7 +51,6 @@ export default async function AnalyticsPage() {
 
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-8">
-      <p className="text-black font-general font-semibold text-2xl">Analytics</p>
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -60,8 +59,6 @@ export default async function AnalyticsPage() {
         <TotalProductsCard value={metrics?.total_products ?? 0} />
         <TotalSalesCard value={metrics?.total_sales_count ?? 0} />
       </div>
-
-      {/* Chart — lazy-loaded via client wrapper so recharts bundle is deferred */}
       <Suspense fallback={<ChartSkeleton />}>
         <AnalyticsChartWrapper />
       </Suspense>

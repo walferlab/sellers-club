@@ -49,10 +49,7 @@ export default function Navbar() {
                 <div className="w-full flex flex-col">
                     
                     {/* Logo */}
-                    <div className="relative mb-4">
-                        <Image src={Logo_Main} alt="logo" className="w-48 h-auto" />
-                        <p className="absolute -bottom-2 right-10 text-sm font-cabinet font-medium text-violet-500">sellers</p>
-                    </div>
+                    <Image src={Logo_Main} alt="logo" className="w-48 h-auto" />
 
                     {/* Navigation Links */}
                     <nav className="flex flex-col gap-1 w-full">
@@ -106,9 +103,9 @@ export default function Navbar() {
                 MOBILE NAVBAR (TOP)
             ========================================= */}
             <div className="fixed z-50 flex flex-row justify-between items-center px-5 py-4 top-0 left-0 w-full lg:hidden bg-white/80 backdrop-blur-md border-b border-gray-100">
-                <div className="mb-4">
-                    <Image src={Logo_Main} alt="logo" className="w-28 h-auto" />
-                </div>
+                
+                <Image src={Logo_Main} alt="logo" className="w-38 h-auto" />
+
                 <div className="flex flex-row gap-5 items-center">
                     {MobileNavTop.map(({ label, path, navIcon }) => (
                         <Link

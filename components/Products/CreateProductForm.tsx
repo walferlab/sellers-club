@@ -3,10 +3,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { CloudUploadIcon, Delete02Icon, DragDropVerticalIcon, File02Icon, Loading03Icon, PlusSignIcon } from '@hugeicons/core-free-icons'
+import { ChevronDownIcon, CloudUploadIcon, Coupon01Icon, Delete02Icon, DragDropVerticalIcon, File02Icon, Image02Icon, InformationCircleIcon, Loading03Icon, PercentSquareIcon, PlusSignIcon, RupeeIcon } from '@hugeicons/core-free-icons'
 import { createProduct, markProductLive } from '@/app/actions/Products'
 import { createClient } from '@/utils/SupabaseClient'
 import { CATEGORIES } from '@/utils/constants'
+
+import LabelUI from '@/components/CommonUI/LabelUI';
+import InputFieldUI from '@/components/CommonUI/InputField';
+import TextAreaUI from "@/components/CommonUI/TextArea";
 
 const supabase = createClient()
 
@@ -213,7 +217,7 @@ export default function CreateProductForm() {
 
       // Check for errors returned by Server Action
       if (createRes.error || !createRes.id) {
-        throw new Error(createRes.error || 'Failed to create product in database')
+        throw new Error(createRes.error || 'Failed to create product. Please try again later')
       }
       
       const productId = createRes.id
@@ -261,52 +265,89 @@ export default function CreateProductForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-8 font-general">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-8 font-general font-medium">
       {error && <div className="px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-[13px]">{error}</div>}
 
       <div className="space-y-4">
-        <div>
-          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Title</label>
-          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} disabled={isSubmitting} placeholder="Give a name to your product" className="w-full px-3.5 py-2 rounded-lg border border-gray-200 bg-white outline-none text-[14px] text-gray-900 focus:border-gray-400 focus:ring-1 focus:ring-gray-400 transition-all shadow-sm" />
+
+        {/* Title of product */}
+        <div className='relative'>
+          <LabelUI text='Title' />
+          <InputFieldUI value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} disabled={isSubmitting} placeholder="Give a name to your product" />
+          <p className="absolute right-2 -bottom-6 text-xs font-general font-medium text-gray-400">{title.length}/60</p>
         </div>
-        <div>
-          <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Description</label>
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={5000} rows={5} disabled={isSubmitting} placeholder="What's included, who it's for, and why it's worth buying." className="w-full px-3.5 py-2 rounded-lg border border-gray-200 bg-white text-[14px] text-gray-900 outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 resize-none transition-all shadow-sm" />
+
+        {/* Description */}
+        <div className='relative'>
+          <LabelUI text='Description' />
+          <TextAreaUI value={description} onChange={(e) => setDescription(e.target.value)} maxLength={5000} disabled={isSubmitting} rows={3} placeholder="What's included, who it's for, and why it's worth buying." />
+          <p className="absolute right-1 -bottom-5 text-xs font-general font-medium text-gray-400">{description.length}/5000</p>
         </div>
+
+        {/* Category, Price and Discount */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Category</label>
-            <select value={category} onChange={(e) => setCategory(e.target.value)} disabled={isSubmitting} className="w-full px-3.5 py-2 rounded-lg border border-gray-200 bg-white outline-none text-[14px] text-gray-900 focus:border-gray-400 focus:ring-1 focus:ring-gray-400 transition-all shadow-sm">
-              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          <div className='relative'>
+            <LabelUI text="Category"/>
+            <select value={category} onChange={(e) => setCategory(e.target.value)} disabled={isSubmitting} className="w-full px-2 py-2 pr-6 rounded-lg border border-gray-300 bg-zinc-200/80 outline-none text-[14px] truncate text-gray-900 transition-all cursor-pointer appearance-none">
+              {CATEGORIES.map((c) => <option key={c} value={c} className='font-medium'>{c}</option>)}
             </select>
+            <HugeiconsIcon icon={ChevronDownIcon} size={16} strokeWidth={2} className='absolute bottom-2.5 right-3 text-black/90'/>
           </div>
-          <div>
-            <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Price (INR)</label>
-            <input type="number" min={0} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} disabled={isSubmitting} placeholder="99.00" className="w-full px-3.5 py-2 rounded-lg border border-gray-200 bg-white outline-none text-[14px] text-gray-900 focus:border-gray-400 focus:ring-1 focus:ring-gray-400 transition-all shadow-sm" />
+
+          {/* Price of product */}
+          <div className='relative'>
+            <LabelUI text='Price' />
+            <input 
+              type="number" 
+              min={0} 
+              max={100000}
+              value={price} 
+              onChange={(e) => setPrice(e.target.value)} 
+              disabled={isSubmitting} 
+              placeholder="99.00" 
+              className="w-full px-3.5 py-2 rounded-lg border border-zinc-300 bg-zinc-200/80 outline-none text-[14px] text-gray-900 transition-all pl-6 [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
+            />
+            <HugeiconsIcon icon={RupeeIcon} size={14} strokeWidth={2} className='absolute bottom-3 left-2 text-gray-600' />
           </div>
-          <div>
-            <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Discount %</label>
-            <input type="number" min={0} max={100} value={discount} onChange={(e) => setDiscount(e.target.value)} disabled={isSubmitting} placeholder="0.00" className="w-full px-3.5 py-2 rounded-lg border border-gray-200 bg-white outline-none text-[14px] text-gray-900 focus:border-gray-400 focus:ring-1 focus:ring-gray-400 transition-all shadow-sm" />
+
+          {/* Discount percentage */}
+          <div className='relative'>
+            <LabelUI text='Discount' />
+            <input 
+              type="number" 
+              min={0} 
+              max={100}
+              value={discount} 
+              onChange={(e) => setDiscount(e.target.value)} 
+              disabled={isSubmitting} 
+              placeholder="0.00" 
+              className="w-full px-3.5 py-2 rounded-lg border border-zinc-300 bg-zinc-200/80 outline-none text-[14px] text-gray-900 transition-all pl-8 [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
+            />
+            <HugeiconsIcon icon={PercentSquareIcon} size={16} strokeWidth={2} className='absolute bottom-3 left-2 text-gray-600'/>
           </div>
         </div>
       </div>
 
       <div>
-        <div className="flex items-center justify-between mb-1.5">
-          <label className="block text-[13px] font-medium text-gray-700">Properties <span className="text-gray-400 font-normal italic">(optional)</span></label>
+        <div className="flex items-center justify-between mb-1">
+          <LabelUI text='Properties' />
           {properties.length < MAX_PROPERTIES && (
             <button type="button" onClick={addPropertyRow} disabled={isSubmitting} className="text-[13px] font-medium text-blue-600 hover:text-blue-700 transition-colors flex items-center gap-1 disabled:opacity-50">
               <HugeiconsIcon icon={PlusSignIcon} size={14} strokeWidth={2}/> Add property
             </button>
           )}
         </div>
-        <p className="text-[12px] text-gray-500 mb-3">Extra details shown on the product page, e.g. Format: PDF, Pages: 120.</p>
+
+        <p className="flex items-center gap-1 text-[12px] text-gray-500 mb-3 tracking-wide"><HugeiconsIcon icon={InformationCircleIcon} size={14} /> Extra details shown on the product page</p>
+
         <div className="space-y-2">
           {properties.map((row) => (
             <div key={row.id} className="flex items-center gap-2">
-              <input type="text" value={row.key} onChange={(e) => updatePropertyRow(row.id, 'key', e.target.value)} disabled={isSubmitting} maxLength={60} placeholder="e.g. Format" className="w-1/3 px-3 py-2 rounded-lg border border-gray-200 bg-white text-[14px] text-gray-900 outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 shadow-sm" />
-              <input type="text" value={row.value} onChange={(e) => updatePropertyRow(row.id, 'value', e.target.value)} disabled={isSubmitting} maxLength={120} placeholder="PDF" className="flex-1 px-3 py-2 rounded-lg border border-gray-200 bg-white text-[14px] text-gray-900 outline-none focus:border-gray-400 focus:ring-1 focus:ring-gray-400 shadow-sm" />
-              <button type="button" onClick={() => removePropertyRow(row.id)} disabled={isSubmitting || properties.length === 1} className="p-2 text-gray-400 hover:text-red-600 transition-colors disabled:opacity-40 hover:bg-gray-50 rounded-lg">
+              <InputFieldUI value={row.key} onChange={(e) => updatePropertyRow(row.id, 'key', e.target.value)} disabled={isSubmitting} maxLength={60} placeholder="Property" />
+
+              <InputFieldUI value={row.value} onChange={(e) => updatePropertyRow(row.id, 'value', e.target.value)} disabled={isSubmitting} maxLength={120} placeholder="Value" />
+
+              <button type="button" onClick={() => removePropertyRow(row.id)} disabled={isSubmitting || properties.length === 1} className="p-2 text-gray-400 hover:text-red-600 transition-colors disabled:opacity-80 bg-gray-200 hover:bg-gray-200 rounded-lg">
                 <HugeiconsIcon icon={Delete02Icon} size={16} />
               </button>
             </div>
@@ -316,23 +357,33 @@ export default function CreateProductForm() {
 
       <div>
         <div className="flex items-center justify-between mb-1.5">
-          <label className="block text-[13px] font-medium text-gray-700">Images ({images.length}/{MAX_IMAGES})</label>
+          <LabelUI text={`Images (${images.length}/${MAX_IMAGES})`} />
           {images.length > 1 && <span className="text-[12px] text-gray-400">Drag to reorder, first image is the cover</span>}
         </div>
+
         <input ref={imageInputRef} type="file" accept={ALLOWED_IMAGE_TYPES.join(',')} multiple onChange={handleImagesChange} disabled={isSubmitting} className="hidden" />
+
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
           {images.map((img, index) => (
             <div key={img.id} draggable={!isSubmitting} onDragStart={() => handleDragStart(index)} onDragOver={(e) => handleDragOver(e, index)} onDragEnd={handleDragEnd} className="relative aspect-square rounded-lg overflow-hidden border border-gray-200 group cursor-grab active:cursor-grabbing">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+
               <img src={img.preview} alt="" className="w-full h-full object-cover pointer-events-none" />
+
               {index === 0 && <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-medium">Cover</span>}
-              <span className="absolute top-1.5 right-1.5 p-1 rounded-md bg-black/50 text-white opacity-0 group-hover:opacity-100 transition-opacity"><HugeiconsIcon icon={DragDropVerticalIcon} size={14} /></span>
-              {!isSubmitting && <button type="button" onClick={() => removeImage(img.id)} className="absolute bottom-1.5 right-1.5 p-1 rounded-md bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity"><HugeiconsIcon icon={Delete02Icon} size={14} /></button>}
+
+              <span className="absolute top-1.5 right-1.5 p-1 rounded-md bg-black/50 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                <HugeiconsIcon icon={DragDropVerticalIcon} size={14} />
+              </span>
+
+              {!isSubmitting && <button type="button" onClick={() => removeImage(img.id)} className="absolute bottom-1.5 right-1.5 p-1 rounded-md bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                <HugeiconsIcon icon={Delete02Icon} size={14} />
+              </button>}
+
             </div>
           ))}
           {images.length < MAX_IMAGES && (
-            <button type="button" onClick={() => imageInputRef.current?.click()} disabled={isSubmitting} className="aspect-square rounded-lg border-2 border-dashed border-gray-200 bg-gray-50 hover:border-gray-300 hover:bg-gray-100 transition-colors flex flex-col items-center justify-center gap-1 text-gray-500 disabled:opacity-50">
-              <HugeiconsIcon icon={CloudUploadIcon} size={18} />
+            <button type="button" onClick={() => imageInputRef.current?.click()} disabled={isSubmitting} className="aspect-square rounded-lg bg-gray-200/80 hover:bg-gray-200 transition-colors flex flex-col items-center justify-center gap-1 text-gray-500 disabled:opacity-50">
+              <HugeiconsIcon icon={Image02Icon} size={18} />
               <span className="text-[13px] font-medium">Add image</span>
             </button>
           )}
@@ -340,12 +391,12 @@ export default function CreateProductForm() {
       </div>
 
       <div>
-        <label className="block text-[13px] font-medium text-gray-700 mb-1.5">Product file</label>
+        <LabelUI text="Product file" />
         <input ref={assetInputRef} type="file" accept={ALLOWED_ASSET_TYPES.join(',')} onChange={handleAssetChange} disabled={isSubmitting} className="hidden" />
         {asset ? (
           <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg border border-gray-200 bg-gray-50">
             <div className="flex items-center gap-3 min-w-0">
-              <HugeiconsIcon icon={File02Icon} size={20} className="text-gray-500 flex-shrink-0" />
+              <HugeiconsIcon icon={File02Icon} size={20} className="text-gray-500 shrink-0" />
               <div className="min-w-0">
                 <p className="text-[14px] font-medium text-gray-900 truncate">{asset.name}</p>
                 <p className="text-[12px] text-gray-500">{(asset.size / (1024 * 1024)).toFixed(1)} MB</p>
@@ -354,16 +405,16 @@ export default function CreateProductForm() {
             {!isSubmitting && <button type="button" onClick={() => setAsset(null)} className="text-gray-400 hover:text-red-600 transition-colors"><HugeiconsIcon icon={Delete02Icon} size={18} /></button>}
           </div>
         ) : (
-          <button type="button" onClick={() => assetInputRef.current?.click()} disabled={isSubmitting} className="w-full flex flex-col items-center justify-center gap-1 px-4 py-8 rounded-lg border-2 border-dashed bg-gray-50 border-gray-200 hover:border-gray-300 hover:bg-gray-100 transition-colors text-gray-500 disabled:opacity-50">
+          <button type="button" onClick={() => assetInputRef.current?.click()} disabled={isSubmitting} className="w-full flex flex-col items-center justify-center gap-1 px-4 py-8 rounded-lg bg-gray-200 transition-colors text-gray-500 cursor-pointer disabled:opacity-50">
             <HugeiconsIcon icon={CloudUploadIcon} size={22} className="mb-1" />
             <span className="text-[14px] font-medium">Click to upload your file</span>
-            <span className="text-[12px] text-gray-400">PDF, EPUB, ZIP, MP4 or MP3 — up to 500MB</span>
+            <span className="text-[12px] text-gray-400">PDF, EPUB, ZIP, MP4 or MP3 (up to 500MB)</span>
           </button>
         )}
       </div>
 
-      <div className="flex items-center justify-end pt-4 border-t border-gray-200">
-        <button type="submit" disabled={isSubmitting} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-zinc-900 text-white font-medium text-[13px] hover:bg-zinc-800 transition-colors disabled:opacity-60 min-w-[200px] justify-center shadow-sm">
+      <div className="sticky bottom-14 sm:bottom-0 bg-linear-to-t from-white to-transparent w-full flex items-center justify-end py-4 border-0">
+        <button type="submit" disabled={isSubmitting} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-zinc-900 text-white font-medium text-[13px] hover:bg-zinc-800 transition-colors disabled:opacity-60 w-full max-w-sm justify-center cursor-pointer">
           {isSubmitting && <HugeiconsIcon icon={Loading03Icon} size={16} className="animate-spin" />}
           {submitLabel()}
         </button>

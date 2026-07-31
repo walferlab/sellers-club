@@ -99,7 +99,7 @@ function SegmentButton({ active, onClick, children }: { active: boolean; onClick
   return (
     <button
       onClick={onClick}
-      className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-general font-medium transition-colors ${
+      className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-general font-medium transition-colors cursor-pointer ${
         active ? "bg-black text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
       }`}
     >
@@ -194,7 +194,7 @@ export default function SellerAnalyticsChart({ sellerId: sellerIdProp = "" }: { 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <p className="text-sm text-gray-600 font-general font-medium">{METRIC_LABEL[metric]} trend</p>
-          <p className="text-2xl text-violet-500/90 font-general font-medium">
+          <p className="text-2xl text-gray-800 font-general font-semibold">
             {loading ? "..." : formatMetricValue(metric, total)}
           </p>
         </div>
@@ -211,7 +211,7 @@ export default function SellerAnalyticsChart({ sellerId: sellerIdProp = "" }: { 
       </div>
 
       {/* Chart */}
-      <div className="w-full h-[220px] sm:h-[280px] md:h-[320px]">
+      <div className="w-full h-55 sm:h-70 md:h-80">
         {loading ? (
           <div className="w-full h-full flex items-center justify-center">
             <p className="text-sm text-gray-500 font-general font-medium">Loading chart...</p>
@@ -232,7 +232,7 @@ export default function SellerAnalyticsChart({ sellerId: sellerIdProp = "" }: { 
       </div>
 
       {/* Footer controls: chart type + range */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+      <div className="flex flex-row items-center justify-between gap-3 pt-1">
         <div className="flex gap-2">
           <button
             onClick={() => setChartType("line")}
