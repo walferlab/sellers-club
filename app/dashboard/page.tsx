@@ -171,10 +171,6 @@ export default async function DashboardPage() {
   const balance = Number(wallet?.available_to_withdraw ?? 0)
   const totalWithdrawn = Number(wallet?.total_withdrawn ?? 0)
 
-  const hour = new Date().getHours()
-  const greeting =
-    hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
-
   const STATUS_COLOR: Record<string, string> = {
     completed:  'text-green-600',
     pending:    'text-yellow-600',
@@ -184,23 +180,6 @@ export default async function DashboardPage() {
 
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 font-general">
-
-      {/* ── Greeting ─────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl text-gray-900 font-semibold">{greeting}!</h1>
-          <p className="text-sm text-gray-500 font-medium mt-0.5">
-            Here&apos;s an overview of your store.
-          </p>
-        </div>
-        <Link
-          href="/dashboard/products/new"
-          className="flex items-center gap-2 w-max bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors"
-        >
-          <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={2} />
-          New Product
-        </Link>
-      </div>
 
       {/* ── Hero stats ───────────────────────────────────────────────────── */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -336,7 +315,7 @@ export default async function DashboardPage() {
       </div>
 
       {/* ── Products summary strip ────────────────────────────────────────── */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {[
           { label: 'Total Products', value: fmtNum(metrics?.total_products ?? 0), icon: PackageIcon },
           { label: 'Live Products',  value: '—', icon: FlashIcon },
