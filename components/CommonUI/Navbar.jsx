@@ -103,9 +103,13 @@ export default function Navbar() {
                 MOBILE NAVBAR (TOP)
             ========================================= */}
             <div className="fixed z-50 flex flex-row justify-between items-center px-5 py-4 top-0 left-0 w-full lg:hidden bg-white/80 backdrop-blur-md border-b border-gray-100">
+<<<<<<< HEAD
                 
                 <Image src={Logo_Main} alt="logo" className="w-38 h-auto" />
 
+=======
+                <Image src={Logo_Main} alt="logo" className="w-40 h-auto" />
+>>>>>>> 6bbb8d4adbae50edeb39111d4a03526f623c9fcd
                 <div className="flex flex-row gap-5 items-center">
                     {MobileNavTop.map(({ label, path, navIcon }) => (
                         <Link
